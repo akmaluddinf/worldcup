@@ -1,0 +1,697 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Undian Tim — Perempat Final Piala Dunia</title>
+<style>
+  :root{
+    --bg-0:#0c0e16;
+    --bg-1:#141827;
+    --card:#1b1f30;
+    --card-border:rgba(255,255,255,0.07);
+    --text:#f2f3f7;
+    --text-dim:#8b90a6;
+    --accent:#2dd4bf;
+    --accent-2:#22c1a0;
+    --gold:#f5c542;
+    --shadow: 0 10px 30px rgba(0,0,0,0.45);
+  }
+  *{ box-sizing:border-box; }
+  html,body{
+    margin:0; padding:0; min-height:100vh;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    background:
+      radial-gradient(circle at 15% -10%, rgba(45,212,191,0.14), transparent 45%),
+      radial-gradient(circle at 90% 10%, rgba(245,197,66,0.10), transparent 40%),
+      linear-gradient(180deg, var(--bg-1), var(--bg-0) 60%);
+    color:var(--text);
+    overflow-x:hidden;
+  }
+  .app{ max-width:460px; margin:0 auto; min-height:100vh; padding:22px 18px 60px; position:relative; }
+
+  .topbar{ display:flex; align-items:center; gap:14px; margin-bottom:18px; }
+  .back-btn{
+    width:38px; height:38px; border-radius:12px; flex-shrink:0;
+    background:var(--card); border:1px solid var(--card-border);
+    display:flex; align-items:center; justify-content:center;
+    color:var(--accent); font-size:18px; cursor:pointer;
+    transition: transform .15s ease, background .15s ease;
+  }
+  .back-btn:hover{ background:#232842; transform:translateX(-2px); }
+  .title-wrap h1{ margin:0; font-size:19px; font-weight:800; letter-spacing:.2px; }
+  .title-wrap p{ margin:2px 0 0; font-size:12.5px; color:var(--text-dim); }
+
+  .screen{ display:none; }
+  .screen.active{ display:block; }
+
+  /* ---------- Setup screen ---------- */
+  .setup-card{
+    background:var(--card); border:1px solid var(--card-border); border-radius:20px;
+    padding:18px; box-shadow:var(--shadow);
+  }
+  .setup-card h3{ margin:0 0 4px; font-size:14.5px; }
+  .setup-card p.hint{ margin:0 0 16px; font-size:12px; color:var(--text-dim); }
+  .peserta-list{ display:flex; flex-direction:column; gap:10px; }
+  .peserta-row{ display:flex; align-items:center; gap:10px; }
+  .peserta-dot{
+    width:26px; height:26px; border-radius:50%; flex-shrink:0;
+    display:flex; align-items:center; justify-content:center;
+    font-size:11px; font-weight:800; color:#0c0e16;
+  }
+  .peserta-row input{
+    flex:1; padding:10px 12px; border-radius:10px;
+    background:rgba(255,255,255,0.05); border:1px solid var(--card-border);
+    color:var(--text); font-size:13.5px; font-weight:600;
+    outline:none; transition:border-color .15s ease;
+  }
+  .peserta-row input:focus{ border-color:var(--accent); }
+
+  .start-btn{
+    width:100%; margin-top:18px; padding:14px; border-radius:14px; border:none;
+    background:linear-gradient(135deg, var(--accent), var(--accent-2));
+    color:#04231d; font-weight:800; font-size:14.5px; letter-spacing:.3px;
+    cursor:pointer; transition: transform .12s ease, filter .12s ease;
+  }
+  .start-btn:hover{ filter:brightness(1.08); transform:translateY(-1px); }
+
+  .teams-preview{ margin-top:16px; display:flex; flex-wrap:wrap; gap:8px; }
+  .teams-preview span{
+    display:inline-flex; align-items:center;
+    font-size:12.5px; font-weight:600; background:rgba(255,255,255,0.05); border:1px solid var(--card-border);
+    padding:5px 12px 5px 6px; border-radius:999px; color:var(--text);
+  }
+
+  /* ---------- Draw screen ---------- */
+  .round-row{ display:flex; align-items:center; justify-content:space-between; margin-bottom:14px; }
+  .round-label{ font-size:12.5px; color:var(--text-dim); font-weight:700; }
+  .progress-track{ flex:1; height:6px; border-radius:999px; background:rgba(255,255,255,0.08); overflow:hidden; margin:0 12px; }
+  .progress-fill{ height:100%; width:0%; border-radius:999px; background:linear-gradient(90deg, var(--accent), var(--gold)); transition: width .5s ease; }
+
+  .spotlight{
+    border-radius:20px; padding:18px; margin-bottom:20px; text-align:center;
+    border:1px solid var(--card-border); box-shadow:var(--shadow);
+    background: linear-gradient(160deg, rgba(255,255,255,0.06), rgba(255,255,255,0.02));
+    position:relative; overflow:hidden;
+  }
+  .spotlight .glow{
+    position:absolute; inset:0; opacity:.25; filter:blur(30px);
+  }
+  .spotlight .content{ position:relative; z-index:1; }
+  .spotlight .name{ font-size:20px; font-weight:800; }
+  .spotlight .sub{ font-size:12px; color:var(--text-dim); margin-top:4px; }
+
+  .flag-wrap{
+    position:relative; overflow:hidden; vertical-align:middle;
+    box-shadow: inset 0 0 0 1px rgba(255,255,255,0.35), 0 2px 6px rgba(0,0,0,0.35);
+  }
+  .flag-wrap img{ width:100%; height:100%; object-fit:cover; display:block; transition:opacity .15s ease; }
+  .flag-wrap.sm{ display:inline-block; width:22px; height:16px; border-radius:4px; margin-right:6px; }
+  .flag-wrap.md{ display:inline-block; width:26px; height:19px; border-radius:5px; margin:0 6px; }
+  .flag-wrap.chip{ display:inline-block; width:30px; height:22px; border-radius:5px; margin-right:8px; flex-shrink:0; }
+  .flag-wrap.xl{ display:block; width:74px; height:52px; border-radius:9px; margin:0 auto 10px; }
+  .flag-wrap.xl.pop{ animation: flag-pop .4s ease; }
+  @keyframes flag-pop{ 0%{ transform:scale(0.7); } 55%{ transform:scale(1.18); } 100%{ transform:scale(1); } }
+
+  .shuffle-btn{
+    display:block; margin:0 auto 20px; padding:14px 32px; border-radius:14px; border:none;
+    background:linear-gradient(135deg, var(--accent), var(--accent-2));
+    color:#04231d; font-weight:800; font-size:14.5px; letter-spacing:.3px;
+    cursor:pointer; transition: transform .12s ease, filter .12s ease, opacity .2s ease;
+  }
+  .shuffle-btn:hover{ filter:brightness(1.08); transform:translateY(-1px); }
+  .shuffle-btn:disabled{ opacity:.5; cursor:default; transform:none; filter:none; }
+  .shuffle-btn.hide{ display:none; }
+
+  #drawSection{ display:none; }
+  #drawSection.show{ display:block; }
+
+  .wheel-wrap{
+    position:relative; margin:0 auto 20px;
+    width:clamp(190px, 62vw, 270px); height:clamp(190px, 62vw, 270px);
+  }
+  .pointer{
+    position:absolute; top:-6px; left:50%; transform:translateX(-50%); z-index:3;
+    width:0; height:0; border-left:12px solid transparent; border-right:12px solid transparent;
+    border-top:20px solid var(--gold); filter: drop-shadow(0 3px 4px rgba(0,0,0,0.5));
+  }
+  .wheel{
+    width:100%; height:100%; border-radius:50%; position:relative;
+    box-shadow: 0 0 0 6px rgba(255,255,255,0.06), inset 0 0 30px rgba(0,0,0,0.35), 0 15px 40px rgba(0,0,0,0.5);
+    transform: rotate(0deg);
+  }
+  .wheel .label{
+    position:absolute; width:64px; margin-left:-32px; margin-top:-20px;
+    text-align:center; pointer-events:none;
+  }
+  .wheel .label .av{
+    width:22px; height:22px; border-radius:50%; margin:0 auto 3px;
+    display:flex; align-items:center; justify-content:center;
+    font-size:10.5px; font-weight:800; color:#0c0e16;
+    background:rgba(255,255,255,0.85);
+  }
+  .wheel .label .nm{
+    font-size:10.5px; font-weight:800; color:#fff;
+    white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+    text-shadow:0 1px 4px rgba(0,0,0,0.6);
+  }
+  .hub{
+    position:absolute; top:50%; left:50%; width:26px; height:26px;
+    transform:translate(-50%,-50%); border-radius:50%;
+    background:radial-gradient(circle at 35% 30%, #fff, var(--gold) 60%);
+    box-shadow:0 2px 8px rgba(0,0,0,0.5); z-index:2;
+  }
+
+  .spin-btn{
+    display:block; margin:0 auto; padding:14px 40px; border-radius:14px; border:none;
+    background:linear-gradient(135deg, var(--gold), #e0a92e);
+    color:#231a02; font-weight:800; font-size:14.5px; letter-spacing:.4px;
+    cursor:pointer; transition: transform .12s ease, filter .12s ease;
+  }
+  .spin-btn:hover{ filter:brightness(1.07); transform:translateY(-1px); }
+  .spin-btn:disabled{ opacity:.45; cursor:default; transform:none; filter:none; }
+
+  .reveal{
+    text-align:center; margin-top:16px; min-height:30px;
+    font-size:16.5px; font-weight:800; opacity:0; transform:translateY(6px);
+    transition: opacity .35s ease, transform .35s ease;
+  }
+  .reveal.show{ opacity:1; transform:translateY(0); }
+  .reveal .who{ color:var(--gold); }
+
+  .next-btn{
+    display:block; margin:14px auto 0; padding:11px 28px; border-radius:12px;
+    border:1px solid var(--card-border); background:transparent; color:var(--text);
+    font-weight:700; font-size:13px; cursor:pointer;
+    opacity:0; pointer-events:none; transition:opacity .3s ease, background .15s ease;
+  }
+  .next-btn.show{ opacity:1; pointer-events:auto; }
+  .next-btn:hover{ background:rgba(255,255,255,0.06); }
+
+  .history{ margin-top:22px; }
+  .history h4{ margin:0 0 10px; font-size:12.5px; color:var(--text-dim); font-weight:700; letter-spacing:.3px; }
+  .history-list{ display:flex; flex-direction:column; gap:8px; }
+  .history-item{
+    display:flex; align-items:center; justify-content:space-between; gap:10px;
+    background:var(--card); border:1px solid var(--card-border);
+    border-radius:12px; padding:10px 14px; font-size:13px;
+    animation: pop-in .3s ease;
+  }
+  @keyframes pop-in{ from{ opacity:0; transform:translateY(6px);} to{ opacity:1; transform:translateY(0);} }
+  .history-item .t{ display:flex; align-items:center; gap:8px; font-weight:700; min-width:0; overflow:hidden; }
+  .history-item .p{
+    color:var(--gold); font-weight:800; flex-shrink:0; max-width:40%;
+    white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+  }
+
+  /* ---------- Recap screen ---------- */
+  .recap-title{ text-align:center; margin-bottom:4px; }
+  .recap-title h2{ margin:0; font-size:22px; }
+  .recap-title p{ margin:6px 0 20px; font-size:13px; color:var(--text-dim); text-align:center; }
+  .recap-list{ display:flex; flex-direction:column; gap:10px; }
+  .recap-item{
+    display:flex; align-items:center; justify-content:space-between; gap:8px;
+    background:var(--card); border:1px solid var(--card-border);
+    border-radius:16px; padding:13px 16px; box-shadow:var(--shadow);
+  }
+  .recap-item .team{ display:flex; align-items:center; gap:10px; font-weight:800; font-size:14.5px; flex-shrink:0; }
+  .recap-item .arrow{ color:var(--text-dim); font-size:13px; flex-shrink:0; }
+  .recap-item .peserta{
+    font-weight:800; font-size:14px; color:var(--gold); min-width:0;
+    white-space:nowrap; overflow:hidden; text-overflow:ellipsis; text-align:right;
+  }
+
+  .redo-btn{
+    width:100%; margin-top:22px; padding:14px; border-radius:14px; border:none;
+    background:linear-gradient(135deg, var(--gold), #e0a92e);
+    color:#231a02; font-weight:800; font-size:14.5px; cursor:pointer;
+    transition: transform .12s ease, filter .12s ease;
+  }
+  .redo-btn:hover{ filter:brightness(1.06); transform:translateY(-1px); }
+
+  canvas#confetti{ position:fixed; inset:0; pointer-events:none; z-index:60; }
+
+  @media (max-width:400px){
+    .app{ padding:16px 12px 48px; }
+    .setup-card{ padding:14px; }
+    .spotlight{ padding:14px; }
+    .spin-btn{ padding:13px 30px; }
+    .wheel .label{ width:56px; margin-left:-28px; margin-top:-18px; }
+    .wheel .label .av{ width:19px; height:19px; font-size:9.5px; }
+    .wheel .label .nm{ font-size:9.5px; }
+  }
+
+  @media (max-width:340px){
+    .peserta-dot{ width:22px; height:22px; font-size:10px; }
+    .peserta-row input{ font-size:13px; padding:9px 10px; }
+    .title-wrap h1{ font-size:17px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="app">
+  <div class="topbar">
+    <div class="back-btn" id="backBtn">&#8249;</div>
+    <div class="title-wrap">
+      <h1>Undian Tim</h1>
+      <p>Perempat Final Piala Dunia</p>
+    </div>
+  </div>
+
+  <!-- SETUP SCREEN -->
+  <div class="screen active" id="screen-setup">
+    <div class="setup-card">
+      <h3>Masukkan Nama 8 Peserta</h3>
+      <p class="hint">Setiap peserta akan diundi mendapatkan 1 tim, satu per satu.</p>
+      <div class="peserta-list" id="pesertaList"></div>
+      <div class="teams-preview" id="teamsPreview"></div>
+      <button class="start-btn" id="startBtn">🎉 Mulai Undian</button>
+    </div>
+  </div>
+
+  <!-- DRAW SCREEN -->
+  <div class="screen" id="screen-draw">
+    <div class="round-row">
+      <span class="round-label" id="roundLabel">Undian 1/8</span>
+      <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+    </div>
+
+    <div class="spotlight" id="spotlight">
+      <div class="glow" id="spotlightGlow"></div>
+      <div class="content">
+        <div id="spotlightFlag"></div>
+        <div class="name" id="spotlightName"></div>
+        <div class="sub" id="spotlightSub">Klik tombol di bawah untuk mengocok tim ronde ini</div>
+      </div>
+    </div>
+
+    <button class="shuffle-btn" id="shuffleBtn">🎲 Kocok Tim Ini</button>
+
+    <div id="drawSection">
+      <div class="wheel-wrap">
+        <div class="pointer"></div>
+        <div class="wheel" id="wheel"></div>
+        <div class="hub"></div>
+      </div>
+
+      <button class="spin-btn" id="spinBtn">PUTAR!</button>
+      <div class="reveal" id="revealText"></div>
+      <button class="next-btn" id="nextBtn">Lanjut ke Undian Berikutnya &rarr;</button>
+    </div>
+
+    <div class="history">
+      <h4>HASIL SEJAUH INI</h4>
+      <div class="history-list" id="historyList"></div>
+    </div>
+  </div>
+
+  <!-- RECAP SCREEN -->
+  <div class="screen" id="screen-recap">
+    <div class="recap-title">
+      <h2>🏆 Undian Selesai!</h2>
+      <p>Semua 8 tim sudah mendapatkan pemiliknya masing-masing</p>
+    </div>
+    <div class="recap-list" id="recapList"></div>
+    <button class="redo-btn" id="redoBtn">🔄 Undi Ulang</button>
+  </div>
+</div>
+
+<canvas id="confetti"></canvas>
+
+<script>
+(function(){
+  const TEAMS = [
+    { name:"Prancis",   code:"fr",     color1:"#0055A4", color2:"#002654" },
+    { name:"Maroko",    code:"ma",     color1:"#C1272D", color2:"#7a1418" },
+    { name:"Spanyol",   code:"es",     color1:"#AA151B", color2:"#7a0f14" },
+    { name:"Belgia",    code:"be",     color1:"#F1C40F", color2:"#8a6d00" },
+    { name:"Norwegia",  code:"no",     color1:"#BA0C2F", color2:"#00205B" },
+    { name:"Inggris",   code:"gb-eng", color1:"#C8102E", color2:"#00247D" },
+    { name:"Argentina", code:"ar",     color1:"#75AADB", color2:"#3d6e9e" },
+    { name:"Swiss",     code:"ch",     color1:"#D52B1E", color2:"#8f0f08" },
+  ];
+
+  const PALETTE = ['#2dd4bf','#f5c542','#ff6b6b','#7ea6ff','#c084fc','#34d399','#fb923c','#60a5fa'];
+
+  const FLAG_DATA = {
+    "fr": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAKAAAABrBAMAAAACzpRpAAAAD1BMVEUAJlTOESb////vrrWqtsbM2SoOAAAAQklEQVRo3u3MMQEAIAwDsB4zgAUc4N8cCvrtTAQkqeZW71QRCoVCoVAoFAqFQqFQKBQKhUKhUCgUCoVCoVAoFC6FH6x6QIA88KlHAAAAAElFTkSuQmCC",
+    "ma": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAKAAAABrBAMAAAACzpRpAAAAG1BMVEXBJy0AYjMtUzFlQi8TWzKhMC2JNy60Ki1HTDCzjW8/AAABp0lEQVQYGe3BP2vbQBzH4U8tS87Yr+78Z7RMglcdhc6+QkNHOfQFyJChY+wlHmMo9duuME1ooZPvN5Ryz0OWZVmWZdm/r+yxdfOCrfEGW9sptoLDVvSYKqUOS4XUYmlUxyWWti5MsRSmW4elZjOuMVSqLfSEnUJdqRY7Iw9xiZ39Ak5z7IQZ7Bx2mg2Ma1IdV6/0abW61erVmSud9FcLrlVFfVoNGq0GqleDW/meqz3IMdgvGJzmDILuuN4kaA3sZgx2M+AgR4oq+h5O7xm8W0AVfU+SgxwTvTC4EQStSRR0V6lnUKl/kCNVGfVNTwwm+iHfkewoLbg4SWcMBDkugmZYKKNaBoV8h4mo+gkmjTwmKn3XPTzqi3os3Oi5UVuoftYLFsY1hepGLc0GCzsHj9I9hCkWwhyO0hn2DgtxSRkl3zHyGCjVEvT5qxyFOtIV6g5aMDlpXaol3biuonqo5PtmSbqtC7pj8CAXpqQLXo6LoOhI18j3XFRRNclKac0vB6kjVSHHm6CWVCPf8aaMS1Ltz/zmOCfVB/7wEWMTsizLsizLsv/ZT7skOtOc2y+QAAAAAElFTkSuQmCC",
+    "es": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAKAAAABrCAMAAADHPnloAAAA4VBMVEX6vQCtFRnBPxOyACWgASCXMg+eEBuysrL3ugCenJuUdQSfewSXWQrytgHrsAGUJgzSnAGLSASSagGhHhSijGePHiXFXp+LUQGKWQOqkJqzhgbnqgB9ZASpCyLAkQN3KgyQPgcqU4GqkDemanFMWj6znFfapgndsztkZSGZTQa0pn+uqZquqqwNP5PgjwN2UgFXbl2wepfDo0OxIxxsQwXEVQ1CYnuXe3KmMhGkQEaDflDntiWISTHKoBugPhF2EkWlKDVnenrMZwunVFg3K3DyvRrXcQvXewexSQmicTaOYFv6L2/XAAAEJUlEQVR42u3aWXPiOBAAYBH5xpdsB9s4PjCnwz3cEAghmWRm/v8PmpYDqamdt93akh/UVDkG8fCV2nK3HFCt4oE4kAM5kAM5kAM5kAM5kAM5kAM5kAM5sMLAu4oH4sGDx/8QUaJUG9irVxw46xyri/ve7/e7MzgclCrieodjYtt1rWnbSb/XP3yvEk/pN5NmnsBZPe/B23qeJMdDhYD9uomMrh29r4Luj8vEqPeRkjSrM4dGnhiTi04wxkHXxVjSVx+RAsrKZDjRwRZncLAcAWPhBGd32qFClyC1Sb4VW5lVxJJIQBk7FboITceyBF8i53vLEncWHGKraFbpZmOCSxAt0RdF0XczSToXRVVqm3mdwywjxA9oTDOS+deSZ7LuDX6I21VJMXRHGwzyQqw3BwMtaF7Xt2ayTfTK8ok7KU8TJ5iSVBS3J6A6RvnZxbKkk8F0/TqnkwN/bKhvznS5TNNUzILAgXpnQ0kxnEJvMp1Buw4RIVv4io16i72JEjrM9DLs3YBwH0xTOGBPpuEN5ZF3BbJNsaZpdUSBUpou03sAhm113mh48xCAEfjYplh5HKndTyBcgdMS2AjDRiNs0Bk0hiP1G2OgfAWmFJjSFAMPgKFcAuXqAB8gphQ4p8JRZYCQYsMAoECB5Qy2qXA0l73IMFmnWPnY1dx4uxABOHhwOp8plkewSkJ54y5cXKstJgx9C7e2dWMXCwB0IFIsxOdRCL65LG8EOqbXXHaPoSJc27XDrjk5CXjpPAw0Ijy/PUubxnzeGMmb7ftk2N4ttjWF3QzGbVl9/aCLBBLccqS38Xj8/ArpbcDN2lRWqqwuMMMHee8CAM+SUVYSWuhag/Hg7SzLakiBH0IIwDhiuV16lDdnbCbpfRnCuAOveFPGL/OCX2EVM+23DO8V4xVqPki6KOqSMIYpHEuZnumn4j4yazj+xfQ2M7mDzdFP5QvovsEEPkPnbxEfgCgCfnxh1y0YC1xr00pyA+rlKiZS4GaZD0BjGO7oDDNbxXerz1J3A2qCK1iZT/wM9k4lUFbzxTvDjn/xT2Bwn8UimRIRkyvwW8yylEz+BhbE8TtThxQ34ITlKlH+BhLXhRxb0i3FrLuZIQUmfwIzIhLXh2sQ2i0YZgs0aMuvIHv6Bdy5vov9eBtYTwrqwTDblr8OAi1BaHkDklDyY2zhuHBBRkc1m6Hv2OkMBp2Oiez0Eyh5XjsmoigG8RNCeTk8Y1jr8lZr3Wq1jrD/XFJgsHncPbYlt3AlSDDal8NrhvvOfN16eWnNerQ3/Pn0tFFfZrPZi9p+0unzauStWxv4Bkvg3lzPjBIIC+aY7z1v7+V58vkB2ue99d6cVeo5oRmZf06Ygir+jycePP5TVP5XH/yHPRzIgRzIgRzIgRzIgRzIgRzIgRzIgRz4r+M3X0Oa0uTPoXQAAAAASUVORK5CYII=",
+    "be": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAKAAAACLBAMAAAAUio/rAAAAD1BMVEXvM0AAAAD92iWokRj5oS3UtkJ/AAAASklEQVRo3u3MMREAMAgEMCxwOKiS+leFgh/ZEgGpjuZFvzKhUCgUCoVCoVAoFAqFQqFQKBQKhUKhUCgUCoVCoVAoFAqFQqFQeBAuhqz9Ks1rHdUAAAAASUVORK5CYII=",
+    "no": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAKAAAAB0BAMAAADwTiQnAAAAHlBMVEUAIFu6DC////+/x9bchpeKmbTp6/DsvcbTZHqvucuJsGE/AAAAeElEQVRo3u3WsQ1AUBCA4WsMoFO/FawgsYbCAjYxMhEFCYmXCBLfX131lXcX5VFVSqmLpWIeh/J6AQQCgUAgEAgEAoHAXLA5qt2DfXO9SGdtwJyAXwTrs8YVrPMKSXqm29eXm/IH8PZnyQcLBAKBQCAQCAQCgW+DE6+4vSnzLe+tAAAAAElFTkSuQmCC",
+    "gb-eng": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAKAAAABgAgMAAADnSZEKAAAADFBMVEXIEC7////jh5beboGM+ng+AAAAP0lEQVRIx+3UoRUAIAzE0Gj2YRQcw6GZsg7RGjQk8t63LSM3AXqZEQqFQuEHcOcWQCszZm93fQq+FKFQKBSeAsIbs66TjVkrAAAAAElFTkSuQmCC",
+    "ar": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAKAAAABkBAMAAADzmCa8AAAAMFBMVEX///90rN/R4/TWnkfetXjhwJTYqWPozqzAeRb7+fj06+Px49PLiyj2tA3emhHuqgxjkH10AAABxElEQVRYw+3XsUsCcRQHcBcTa+pf6F840fIcAj2vTMRBTuwkAk2zHAJPIo0WG27Q86C64FyC8uJqCY4rovFUGqS55XRpuCFxdTnLsT/gRRDv+wd84PF7vPd+jkXgOBBEEEEEEUQQQQQRRPAnuAQcxz+JeOk6qLgBQVZxbm7rcF7qUdLZlX0nWMG0dEux+4U8UNHuiPREZ5lEZeVGhBGv70ifp1hSqn4YLymToVwvEPZoKgUCOmktna71DR+pHEF4588KbfCzRBmfnAIAFwg2sybYQ6vWeco9AIBXrRjRt01zUGc8qgoAlgg6KgxHA9syktwOADh/Hww0J8Jnc8L3NiAepZwIBxpTwRq/e7NUEgbMNMyhbb4bMKCoB/tNc/plTjKelysAkMmXi4I5HZtWp0zkAUBZDu5Yo6E94I2P53mIxs5VY7tvs8Y+JXQCorGd6gnVeeX5eoAjW+sQfXNBasfF/nK3S26tgkybUIsMZ41iLqSpZaAB2/b7vMGSdgc0YN2R6zaVZbhDsBUgcpKmJyoFDmwzxx/P2mxh7wJuMW/OteN7gIveId66Do4gT5E/DfjBib8ABBFEEEEEEUQQQQR/E/wGy0wUk4S9/xcAAAAASUVORK5CYII=",
+    "ch": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAKAAAACgAQMAAACxAfVuAAAABlBMVEX/AAD///9BHTQRAAAAMUlEQVRIx+3TsQ0AIAgAQRIHdzUnE1smwITcl9d/hPStnXkhnIcrSwfCDrQhnI5SWw9MrHEzlR9A0AAAAABJRU5ErkJggg==",
+  };
+
+  function flagHTML(team, sizeClass){
+    return `<span class="flag-wrap ${sizeClass}" style="background:linear-gradient(135deg, ${team.color1}, ${team.color2})">`
+         + `<img src="${FLAG_DATA[team.code]}" alt="${team.name}" loading="lazy"></span>`;
+  }
+
+  const state = { pesertaOriginal:[], remaining:[], remainingTeams:[], currentTeam:null, round:0, results:[] };
+  let spinning = false;
+
+  // ---------- Elements ----------
+  const pesertaList = document.getElementById('pesertaList');
+  const teamsPreview = document.getElementById('teamsPreview');
+  const startBtn = document.getElementById('startBtn');
+  const backBtn = document.getElementById('backBtn');
+
+  const screenSetup = document.getElementById('screen-setup');
+  const screenDraw = document.getElementById('screen-draw');
+  const screenRecap = document.getElementById('screen-recap');
+
+  const roundLabel = document.getElementById('roundLabel');
+  const progressFill = document.getElementById('progressFill');
+  const spotlightFlag = document.getElementById('spotlightFlag');
+  const spotlightName = document.getElementById('spotlightName');
+  const spotlightGlow = document.getElementById('spotlightGlow');
+  const spotlightSub = document.getElementById('spotlightSub');
+  const shuffleBtn = document.getElementById('shuffleBtn');
+  const drawSection = document.getElementById('drawSection');
+  const wheel = document.getElementById('wheel');
+  const spinBtn = document.getElementById('spinBtn');
+  const revealText = document.getElementById('revealText');
+  const nextBtn = document.getElementById('nextBtn');
+  const historyList = document.getElementById('historyList');
+  const recapList = document.getElementById('recapList');
+  const redoBtn = document.getElementById('redoBtn');
+
+  // ---------- Setup screen ----------
+  function buildSetup(){
+    pesertaList.innerHTML = '';
+    for (let i=0;i<8;i++){
+      const row = document.createElement('div');
+      row.className = 'peserta-row';
+      row.innerHTML = `
+        <div class="peserta-dot" style="background:${PALETTE[i]}">${i+1}</div>
+        <input type="text" maxlength="16" value="Peserta ${i+1}" data-idx="${i}">
+      `;
+      pesertaList.appendChild(row);
+    }
+    teamsPreview.innerHTML = TEAMS.map(t=>`<span>${flagHTML(t,'chip')}${t.name}</span>`).join('');
+  }
+
+  startBtn.addEventListener('click', ()=>{
+    const inputs = pesertaList.querySelectorAll('input');
+    const peserta = Array.from(inputs).map((inp,i)=>({
+      name: inp.value.trim() || `Peserta ${i+1}`,
+      color: PALETTE[i]
+    }));
+    state.pesertaOriginal = peserta;
+    state.remaining = peserta.slice();
+    state.remainingTeams = TEAMS.slice();
+    state.currentTeam = null;
+    state.round = 0;
+    state.results = [];
+    historyList.innerHTML = '';
+    showScreen('draw');
+    renderRound();
+  });
+
+  function showScreen(name){
+    screenSetup.classList.toggle('active', name==='setup');
+    screenDraw.classList.toggle('active', name==='draw');
+    screenRecap.classList.toggle('active', name==='recap');
+  }
+
+  backBtn.addEventListener('click', ()=>{ showScreen('setup'); });
+
+  // ---------- Draw screen ----------
+  function renderRound(){
+    if (state.round >= TEAMS.length){
+      renderRecap();
+      showScreen('recap');
+      return;
+    }
+    roundLabel.textContent = `Undian ${state.round+1}/${TEAMS.length}`;
+    progressFill.style.width = (state.round / TEAMS.length * 100) + '%';
+
+    state.currentTeam = null;
+    spotlightFlag.innerHTML = placeholderFlagHTML();
+    spotlightGlow.style.background = `radial-gradient(circle, rgba(255,255,255,0.18), transparent 70%)`;
+    spotlightName.textContent = 'Tim Misteri';
+    spotlightSub.textContent = 'Klik tombol di bawah untuk mengocok tim ronde ini';
+
+    shuffleBtn.classList.remove('hide');
+    shuffleBtn.disabled = false;
+    shuffleBtn.textContent = '🎲 Kocok Tim Ini';
+    drawSection.classList.remove('show');
+
+    spinBtn.disabled = true;
+    spinBtn.textContent = 'PUTAR!';
+    revealText.className = 'reveal';
+    revealText.innerHTML = '';
+    nextBtn.classList.remove('show');
+  }
+
+  function placeholderFlagHTML(){
+    return `<span class="flag-wrap xl" style="background:linear-gradient(135deg, rgba(255,255,255,0.14), rgba(255,255,255,0.04));`
+         + `display:flex; align-items:center; justify-content:center; font-size:26px; font-weight:800; color:var(--text-dim);">?</span>`;
+  }
+
+  shuffleBtn.addEventListener('click', ()=>{
+    shuffleBtn.disabled = true;
+    shuffleBtn.textContent = 'Mengocok...';
+
+    const idx = Math.floor(Math.random()*state.remainingTeams.length);
+    const finalTeam = state.remainingTeams.splice(idx,1)[0];
+    state.currentTeam = finalTeam;
+
+    spotlightSub.textContent = 'Tim yang sedang diundi — siapa yang dapat?';
+    let delay = 55, ticks = 0;
+    const totalTicks = 14;
+
+    (function tick(){
+      const randomTeam = TEAMS[Math.floor(Math.random()*TEAMS.length)];
+      spotlightFlag.innerHTML = flagHTML(randomTeam, 'xl');
+      spotlightGlow.style.background = `radial-gradient(circle, ${randomTeam.color1}, transparent 70%)`;
+      spotlightName.textContent = randomTeam.name;
+      ticks++;
+      if (ticks < totalTicks){
+        delay += 12;
+        setTimeout(tick, delay);
+      } else {
+        spotlightFlag.innerHTML = flagHTML(finalTeam, 'xl');
+        spotlightGlow.style.background = `radial-gradient(circle, ${finalTeam.color1}, transparent 70%)`;
+        spotlightName.textContent = finalTeam.name;
+        const span = spotlightFlag.querySelector('.flag-wrap');
+        if (span){
+          span.classList.add('pop');
+          setTimeout(()=> span.classList.remove('pop'), 400);
+        }
+        shuffleBtn.classList.add('hide');
+        drawSection.classList.add('show');
+        buildWheel(state.remaining);
+        spinBtn.disabled = false;
+      }
+    })();
+  });
+
+  function buildWheel(remaining){
+    const n = remaining.length;
+    const seg = 360 / n;
+    const gap = Math.min(1.6, seg*0.08);
+
+    let stops = [];
+    remaining.forEach((p,i)=>{
+      const start = i*seg, end = (i+1)*seg;
+      stops.push(`${p.color} ${start}deg ${end-gap}deg`);
+      stops.push(`rgba(8,10,18,0.9) ${end-gap}deg ${end}deg`);
+    });
+
+    wheel.style.transition = 'none';
+    wheel.style.transform = 'rotate(0deg)';
+    wheel.style.background = `conic-gradient(${stops.join(',')})`;
+
+    // clear old labels
+    wheel.querySelectorAll('.label').forEach(el=>el.remove());
+
+    const size = wheel.clientWidth || wheel.getBoundingClientRect().width;
+    const cx = size / 2;
+    const R = size * 0.352; // label radius, proportional to wheel size
+    remaining.forEach((p,i)=>{
+      const center = (i+0.5)*seg;
+      const rad = center * Math.PI/180;
+      const x = cx + R*Math.sin(rad);
+      const y = cx - R*Math.cos(rad);
+      const label = document.createElement('div');
+      label.className = 'label';
+      label.style.left = x+'px';
+      label.style.top = y+'px';
+      label.innerHTML = `<div class="av" style="background:${p.color}">${p.name.charAt(0).toUpperCase()}</div><div class="nm">${p.name}</div>`;
+      wheel.appendChild(label);
+    });
+
+    void wheel.offsetWidth; // reflow
+  }
+
+  function playTone(freq, duration, type='sine', delay=0, gainVal=0.05){
+    try{
+      const ctx = playTone._ctx || (playTone._ctx = new (window.AudioContext || window.webkitAudioContext)());
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = type;
+      osc.frequency.value = freq;
+      gain.gain.value = gainVal;
+      osc.connect(gain); gain.connect(ctx.destination);
+      const t = ctx.currentTime + delay;
+      osc.start(t);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t + duration);
+      osc.stop(t + duration + 0.05);
+    }catch(e){}
+  }
+
+  let resizeTimer = null;
+  window.addEventListener('resize', ()=>{
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(()=>{
+      if (screenDraw.classList.contains('active') && !spinning){
+        buildWheel(state.remaining);
+      }
+    }, 150);
+  });
+
+  spinBtn.addEventListener('click', ()=>{
+    if (spinning) return;
+    spinning = true;
+    spinBtn.disabled = true;
+    spinBtn.textContent = 'Mengocok...';
+
+    const remaining = state.remaining;
+    const n = remaining.length;
+    const seg = 360/n;
+    const winnerIdx = Math.floor(Math.random()*n);
+    const center = (winnerIdx+0.5)*seg;
+    const margin = Math.max(4, Math.min(seg*0.32, 20));
+    const jitter = (Math.random()*2*margin) - margin;
+    const spins = 5 + Math.floor(Math.random()*2);
+    const rotation = spins*360 - center + jitter;
+
+    wheel.style.transition = 'transform 4.2s cubic-bezier(0.12, 0.72, 0.10, 1)';
+    requestAnimationFrame(()=>{ wheel.style.transform = `rotate(${rotation}deg)`; });
+
+    playTone(220, 0.15, 'sawtooth', 0, 0.03);
+    let ticks = 0;
+    const tickInterval = setInterval(()=>{
+      ticks++;
+      playTone(180 + Math.random()*40, 0.06, 'square', 0, 0.02);
+      if (ticks > 26) clearInterval(tickInterval);
+    }, 150);
+
+    setTimeout(()=>{
+      clearInterval(tickInterval);
+      const winner = remaining[winnerIdx];
+      const team = state.currentTeam;
+
+      revealText.innerHTML = `<span class="who">${winner.name}</span> dapat tim ${flagHTML(team,'md')}<span class="who">${team.name}</span>! 🎉`;
+      revealText.classList.add('show');
+      playTone(523.25, 0.25, 'triangle', 0, 0.06);
+      playTone(659.25, 0.25, 'triangle', 0.15, 0.06);
+      playTone(783.99, 0.4, 'triangle', 0.3, 0.06);
+      launchConfetti();
+
+      // record result & remove from pool
+      state.results.push({ team, pesertaName: winner.name });
+      state.remaining = remaining.filter((_,i)=> i!==winnerIdx);
+
+      const item = document.createElement('div');
+      item.className = 'history-item';
+      item.innerHTML = `<span class="t">${flagHTML(team,'sm')}${team.name}</span><span class="p">${winner.name}</span>`;
+      historyList.prepend(item);
+
+      progressFill.style.width = ((state.round+1) / TEAMS.length * 100) + '%';
+      nextBtn.classList.add('show');
+      spinning = false;
+    }, 4300);
+  });
+
+  nextBtn.addEventListener('click', ()=>{
+    state.round++;
+    renderRound();
+  });
+
+  // ---------- Recap screen ----------
+  function renderRecap(){
+    recapList.innerHTML = state.results.map(r=>`
+      <div class="recap-item">
+        <div class="team">${flagHTML(r.team,'md')}${r.team.name}</div>
+        <div class="arrow">&rarr;</div>
+        <div class="peserta">${r.pesertaName}</div>
+      </div>
+    `).join('');
+  }
+
+  redoBtn.addEventListener('click', ()=>{
+    state.remaining = state.pesertaOriginal.slice();
+    state.remainingTeams = TEAMS.slice();
+    state.currentTeam = null;
+    state.round = 0;
+    state.results = [];
+    historyList.innerHTML = '';
+    showScreen('draw');
+    renderRound();
+  });
+
+  buildSetup();
+
+  /* ---------- Confetti ---------- */
+  const canvas = document.getElementById('confetti');
+  const ctx2d = canvas.getContext('2d');
+  let particles = [];
+  let confettiRAF = null;
+
+  function resizeCanvas(){ canvas.width = window.innerWidth; canvas.height = window.innerHeight; }
+  window.addEventListener('resize', resizeCanvas);
+  resizeCanvas();
+
+  const CONFETTI_COLORS = ['#2dd4bf','#f5c542','#ff6b6b','#7ea6ff','#ffffff','#22c1a0'];
+
+  function launchConfetti(){
+    const count = 140;
+    for (let i=0;i<count;i++){
+      particles.push({
+        x: Math.random()*canvas.width,
+        y: -20 - Math.random()*canvas.height*0.3,
+        vx: (Math.random()-0.5)*3,
+        vy: 2 + Math.random()*3.5,
+        size: 5 + Math.random()*6,
+        color: CONFETTI_COLORS[Math.floor(Math.random()*CONFETTI_COLORS.length)],
+        rot: Math.random()*360,
+        vr: (Math.random()-0.5)*10,
+        life: 0,
+        maxLife: 140 + Math.random()*60
+      });
+    }
+    if (!confettiRAF) animateConfetti();
+  }
+
+  function animateConfetti(){
+    ctx2d.clearRect(0,0,canvas.width,canvas.height);
+    particles.forEach(p=>{
+      p.x += p.vx; p.y += p.vy; p.vy += 0.03; p.rot += p.vr; p.life++;
+      const alpha = Math.max(0, 1 - p.life/p.maxLife);
+      ctx2d.save();
+      ctx2d.translate(p.x, p.y);
+      ctx2d.rotate(p.rot * Math.PI/180);
+      ctx2d.globalAlpha = alpha;
+      ctx2d.fillStyle = p.color;
+      ctx2d.fillRect(-p.size/2, -p.size/4, p.size, p.size/2);
+      ctx2d.restore();
+    });
+    particles = particles.filter(p => p.life < p.maxLife && p.y < canvas.height + 40);
+
+    if (particles.length > 0){
+      confettiRAF = requestAnimationFrame(animateConfetti);
+    } else {
+      ctx2d.clearRect(0,0,canvas.width,canvas.height);
+      confettiRAF = null;
+    }
+  }
+})();
+</script>
+
+</body>
+</html>
